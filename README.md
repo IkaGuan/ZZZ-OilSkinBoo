@@ -71,7 +71,7 @@ The screenshot's **Multiply**, **Add**, and **Subtract** labels mean **Numpad \*
 | Decrease intensity | Numpad − | Subtracts 1; wraps from 0 to 10 |
 | Reload mods | F10 | Use after installation or rebinding |
 
-Intensity appears as **Strength**, from **0–10**. Both style and intensity must be above 0. If you have no numpad or a key conflicts, rebind it in **FlairX's hotkey editor**, then press **F10**. The menu displays the new bindings. OilSkinBoo disables OilSkin 2's original numpad bindings to prevent double inputs.
+Intensity appears as **Strength**, from **0–10**. Both style and intensity must be above 0. If you have no numpad or a key conflicts, rebind it in **FlairX's hotkey editor**, then press **F10**. The menu displays the new bindings. OilSkinBoo turns OilSkin 2's numpad keys off. One press still moves strength by 1. After you remove OilSkinBoo, set `oilKeysEnabled` to 1 in `ZZMI\d3dx_user.ini` to bring those keys back.
 
 ## Per-agent presets
 

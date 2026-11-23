@@ -14,9 +14,10 @@ Phoenix Reffaella is the working character-mod shape. This repo is Glossify. Glo
 - Put character maps in `Resource\ZZMI\...` and call `CommandList\ZZMI\SetTextures`. Do not assign `ps-t` for those maps. `ps-t0` is the shadow map.
 - On a raw hash, one TextureOverride wins. `checktextureoverride` runs every match. A section that sets `match_priority` runs before one that leaves it unset, so Glossify `-1` runs before a mod at the default.
 - Do not store a hash in a `persist` variable.
-- Do not edit `Matcap_ZZZ.ini`. Keep one `namespace = KatFXMatcap`. OilSkin 2 is the loaded engine. Style is Numpad *, 0 through 7. 0 is off. Rebinds are the Glossify `[Key]` sections. Players change them in FlairX by pressing a key. The panel reads that line. `$oilKeysEnabled` stays 0 so the oil numpad keys do not stack.
+- Do not edit `Matcap_ZZZ.ini`. Keep one `namespace = KatFXMatcap`. OilSkin 2 is the loaded engine. Style is Numpad *, 0 through 7. 0 is off. Rebinds are the Glossify `[Key]` sections. Players change them in FlairX by pressing a key. The panel reads that line. `$oilKeysEnabled` stays 0. OilSkin's numpad keys stay off. After removal, set the saved line in `ZZMI\d3dx_user.ini` to 1. One press steps from the number on screen.
 - Restore `$oilSkin` and `$oilStrength` before the next mesh calls OilSkin. Present already clears t124–t127.
 - Do not draw a stock index list into a mod vertex buffer. Do not replace the face sheen with a body oil pass.
+- Stock hair for Rina, Lighter, Soldier 0, and Vivian: oil the leg IB, then draw the hair range matte. Caesar is the other way. Her range `31059` also covers the lower body, so draw it matte first and draw `CaesarLegIB` with oil after. The last draw is the one left on screen. Her color-pass blend is `c2417533`, not `6de24342`. Rina's blend is `fef908be`, not `06c78cb0`. A wrong blend check oils the whole hair component. A loaded character mod does that too.
 - `DISABLED_` is off. F10 reloads. Ctrl+Alt+F10 wipes persisted values.
 
 ```

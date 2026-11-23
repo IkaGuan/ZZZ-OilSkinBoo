@@ -185,7 +185,7 @@ The installed keys, which Glossify depends on:
 
 Shift+Numpad * is Glossify's patched-body key. Plain Numpad * is the oil style key. If green hunting text is on screen, Numpad 0 dismisses it before Numpad * will change the style.
 
-Glossify's own key sections are what FlairX lists on the mod page. The pencil records a key press and writes the `key =` line. Players never type a key code. The panel reads that line and prints it, so F10 picks up a new bind. A name with no special case is still shown. Do not build the name with a local array in the shader. That compile takes the game down. Glossify sets `$oilKeysEnabled = 0`. The oil numpad keys would stack on Glossify and step twice. Stronger and weaker each move strength by 0.1.
+Glossify's own key sections are what FlairX lists on the mod page. The pencil records a key press and writes the `key =` line. Players never type a key code. The panel reads that line and prints it, so F10 picks up a new bind. A name with no special case is still shown. Do not build the name with a local array in the shader. That compile takes the game down. Glossify sets `$oilKeysEnabled = 0`. OilSkin's numpad keys stay off, and that 0 remains in `ZZMI\d3dx_user.ini` after this folder is removed. Set that line to 1 to bring OilSkin's keys back. Style, stronger, and weaker step from the number on screen. One press moves strength by 0.1. The step is applied after the key, so a second Present in that frame repeats the same step instead of taking another.
 
 `CommandListOilSkin` binds `ps-t125` to the style texture, nulls `ps-t126`, copies `$oilStrength` into `$matcap1_opacity`, and runs `SetParams`. `SetParams` writes `y121 = $oilStrength`. The pixel shader reads IniParams through `t120` and samples `t125`. It does not read `$oilSkin`. Changing `$oilSkin` after `SetParams` does not change the draw that already bound `t125`. Put the old values back before the next mesh calls OilSkin.
 
@@ -248,9 +248,19 @@ All four switches off (stock face, stock body, patched body, patched face) leave
 
 ### Hair and legs
 
-Hair stays matte. Ellen is the exception already in `GlossifyBase.ini`: her hair draw is a full oil pass, with no height cut, because that is the look that was asked for. Do not put a height mask back on her. Do not draw her stock leg IB into the mod vertex buffer.
+Hair stays matte. Ellen is the exception already in `GlossifyBase.ini`: her hair draw is a full oil pass, with no height cut, because that is the look that was asked for. Do not put a height mask back on her. Do not draw her stock leg IB into a mod vertex buffer.
 
-For Rina, Lighter, Caesar, Soldier 0, and Vivian the stock hair draw stays matte, and a second draw uses the stock leg IB (`*LegIB.ib`, `match_priority = -1`, `match_first_index = 0`) so the bare legs inside the hair component shine. Those index lists are valid only for the stock vertex buffer. A skin that replaces the hair mesh must not receive them. Drawing them into a mod VB scrambles the UVs.
+For Rina, Lighter, Caesar, Soldier 0, and Vivian the stock hair stays matte, and a second draw uses the stock leg IB (`*LegIB.ib`, `match_priority = -1`, `match_first_index = 0`) so the bare legs inside that hair component shine. Those index lists are valid only for the stock vertex buffer. A skin that replaces the hair mesh must not receive them. Drawing them into a mod VB scrambles the UVs, and the garbage triangles cover the face. This section runs before the mod replaces the index buffer, so `ib` is still the game hash. The vertex buffers are already the mod's. `if vb1 == 72537fa3` does not see that. In an `if`, `vb1` is a texture filter: it returns `filter_index` when the bound buffer matches a TextureOverride, and 0 when the buffer has no hash. A mod buffer is created by 3DMigoto and has no hash. Each game texcoord and blend used here has a marker section with `filter_index = 743222`. The stock split runs only when `vb1 == 743222 && vb2 == 743222`. On a mod mesh the stock leg IB is not drawn. The section sets `$leg_hold = 1` and calls `CommandListBaseBody` before the mod draws, so the whole component, hair and body, gets oil. The section post clears it.
+
+The last draw is the one left on screen. Do not give these five the same order.
+
+- Rina IB `cdb2cc7d`. Texcoord `0dda44b1`, blend `fef908be`. `06c78cb0` is her position buffer. A check on that hash misses the color pass, the stock split never runs, and the whole hair draw stays oiled. Legs `10041` with oil, then hair `30177` matte.
+- Lighter IB `542b8aa9`. Texcoord `22a08e39`, blend `d88fa0aa`. Legs `18405` with oil, then hair `29421` matte.
+- Soldier 0 IB `217ec790`. Texcoord `c6b7b3b2`, blend `d13ddfe1`. Legs `16008` with oil, then hair `33762` matte. The small piece at index `33762` is left alone.
+- Vivian IB `c4eb6168`. Texcoord `406beb54`, blend `ef4a8bb6`. Legs `14250` with oil, then hair `36537` matte.
+- Caesar IB `7a8fa826`. Texcoord `72537fa3`. The color-pass blend is `c2417533`. `6de24342` stays marked too, because older hair mods hook that buffer as `vb2`. Either game buffer in `vb2` satisfies the stock check. Her hair range `31059` also covers the lower body. Draw that range matte first, then `CaesarLegIB` `13173` with oil. Drawing `31059` last makes the hair and the lower body matte. This order is the one that was confirmed in game. Do not copy the other four onto her.
+
+A failed stock check is the whole-component oil path. Glossy original hair means the color-pass blend marker is wrong, or a character mod is still enabled and has already replaced `vb2`. `DISABLED_` is off. Do not debug stock Caesar hair while `Caesar - THICC (Hazeker)` is loaded.
 
 `zzLegMask.ini` was the height-mask attempt. It is dormant (`x123` stays 0). Do not delete it until asked, and do not turn it back on as the product path. Shader-regex group order is the full namespaced section name. `zGlossifyLegMask` sorts after `KatFXMatcap`, which is why the mask regex can see the oil sample. `GlossifyBase` sorts before `KatFXMatcap`.
 
