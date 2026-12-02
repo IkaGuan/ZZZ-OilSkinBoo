@@ -92,6 +92,8 @@ In Glossify, NPCs and other non-agent models use the current OilSkin style and i
 - Texture-only skin mods can use existing model support. Custom mesh compatibility depends on how the mod is set up. Glossify does not fix unsupported agents or guarantee support for every custom mesh.
 - Gloss can affect clothing and accessories in the same supported body mesh; it is not automatically limited to exposed skin.
 - Vanilla Rina, Lighter, Caesar, Soldier 0, and Vivian have special handling to keep hair matte while glossing their legs. Ellen's supported hair mesh gets gloss across the entire mesh. Custom meshes may behave differently.
+- Sunbringer's three forms, Dracaene, Lindverne, and Eldreda, get body and face gloss. Their hair, horns, and Eldreda's coat stay matte.
+- Robin gets body and face gloss. Her hair stays matte. Kafka is not supported yet.
 - Face gloss uses a separate effect and may look different from body gloss. It can take a moment to appear when a face first loads.
 
 ### Why is the hair glossy with some skin mods?

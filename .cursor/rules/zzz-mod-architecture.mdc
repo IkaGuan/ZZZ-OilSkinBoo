@@ -17,7 +17,10 @@ Phoenix Reffaella is the working character-mod shape. This repo is Glossify. Glo
 - Do not edit `Matcap_ZZZ.ini`. Keep one `namespace = KatFXMatcap`. OilSkin 2 is the loaded engine. Style is Numpad *, 0 through 7. 0 is off. Rebinds are the Glossify `[Key]` sections. Players change them in FlairX by pressing a key. The panel reads that line. `$oilKeysEnabled` stays 0. OilSkin's numpad keys stay off. After removal, set the saved line in `ZZMI\d3dx_user.ini` to 1. One press steps from the number on screen.
 - Restore `$oilSkin` and `$oilStrength` before the next mesh calls OilSkin. Present already clears t124–t127.
 - Do not draw a stock index list into a mod vertex buffer. Do not replace the face sheen with a body oil pass.
+- Debug from the loaded draw: which `drawindexed`, which map, which buffer stride. A shared `ShaderRegex`, or a declaration of `t119`, runs for every character. A lace cutout calls `CommandList\RabbitFX\Run`. On a stride-20 texcoord, the UV is the half-float after the 4-byte color.
 - Stock hair for Rina, Lighter, Soldier 0, and Vivian: oil the leg IB, then draw the hair range matte. Caesar is the other way. Her range `31059` also covers the lower body, so draw it matte first and draw `CaesarLegIB` with oil after. The last draw is the one left on screen. Her color-pass blend is `c2417533`, not `6de24342`. Rina's blend is `fef908be`, not `06c78cb0`. A wrong blend check oils the whole hair component. A loaded character mod does that too.
+- Sunbringer is three meshes. Dracaene body `b7ca8a1d` and legs `8242fef3`, face `89e46f60`. Lindverne body `c0975bbf`, face `7bc7dc59`. Eldreda body `31c1e79c`, face `d64c8a36`. Leave hair, horns, and Eldreda's coat unlisted: `9303ac84`, `d7f5ad00`, `e12e13f8`, `41a44a7a`, `4b55e749`, `deeb209c`.
+- Robin face is `785c2ca5`. Her body draw is `e7d37ae7` with `match_index_count = 62316`. Hair `130fe8a9` stays unlisted. Do not use Honkai Star Rail hashes for Kafka.
 - `DISABLED_` is off. F10 reloads. Ctrl+Alt+F10 wipes persisted values.
 
 ```

@@ -260,6 +260,10 @@ The last draw is the one left on screen. Do not give these five the same order.
 - Vivian IB `c4eb6168`. Texcoord `406beb54`, blend `ef4a8bb6`. Legs `14250` with oil, then hair `36537` matte.
 - Caesar IB `7a8fa826`. Texcoord `72537fa3`. The color-pass blend is `c2417533`. `6de24342` stays marked too, because older hair mods hook that buffer as `vb2`. Either game buffer in `vb2` satisfies the stock check. Her hair range `31059` also covers the lower body. Draw that range matte first, then `CaesarLegIB` `13173` with oil. Drawing `31059` last makes the hair and the lower body matte. This order is the one that was confirmed in game. Do not copy the other four onto her.
 
+Sunbringer is three meshes, each with its own save slot. Oil the body index buffer and the face. Dracaene also has a separate leg buffer. Do not add her hair, horns, or coat. Those hashes stay matte: Dracaene hair `9303ac84`, Lindverne hair `d7f5ad00` and horns `41a44a7a`, Eldreda hair `e12e13f8`, horns `4b55e749`, and coat `deeb209c`. The oiled hashes are Dracaene body `b7ca8a1d`, legs `8242fef3`, face `89e46f60`; Lindverne body `c0975bbf`, face `7bc7dc59`; Eldreda body `31c1e79c`, face `d64c8a36`. The old Dracaene NPC buffers are not these meshes.
+
+Robin face is `785c2ca5` (head and eyes). Her hair IB `130fe8a9` stays unlisted. Her body draw is hash `e7d37ae7` with `match_index_count = 62316`. Do not oil the hair hash. Kafka has no ZZZ mesh dump yet. Do not use Honkai Star Rail Kafka hashes.
+
 A failed stock check is the whole-component oil path. Glossy original hair means the color-pass blend marker is wrong, or a character mod is still enabled and has already replaced `vb2`. `DISABLED_` is off. Do not debug stock Caesar hair while `Caesar - THICC (Hazeker)` is loaded.
 
 `zzLegMask.ini` was the height-mask attempt. It is dormant (`x123` stays 0). Do not delete it until asked, and do not turn it back on as the product path. Shader-regex group order is the full namespaced section name. `zGlossifyLegMask` sorts after `KatFXMatcap`, which is why the mask regex can see the oil sample. `GlossifyBase` sorts before `KatFXMatcap`.
@@ -276,6 +280,29 @@ A failed stock check is the whole-component oil path. Glossy original hair means
 - A `Present` that clears `show_saved` or a save request unconditionally. The frame can Present again.
 - A new hash table copied into a third ini. Stock hashes live in `GlossifyBase.ini`. The save slots live in `GlossifyMemory.ini`. Edit that file in place.
 - UI, camera, and letterbox mods (the `UI` folder, TTLib) treated as character meshes. They are a different system.
+- A `ShaderRegex` on the shared censor, main, or outline shaders, or a declaration of `t119`.
+- A light-map sample that reads a stride-20 texcoord as a float at byte 8.
+
+## Debugging a character mod
+
+Work from the loaded files. A folder named `DISABLED_` is not loaded. The same author does not mean the same bug. Check this mod's ini before blaming Glossify, OilSkin, or RabbitFX.
+
+1. **Name the draw.** Find the `drawindexed` that is on screen for the current toggles, and the `Resource\ZZMI\...` lines above it. That is the mesh and the maps this symptom can come from. A measurement from a different draw, or a different light map, does not describe this one.
+2. **Read the buffer before sampling it.** Divide the file size by the `stride` in the ini. Bytes that do not divide are the wrong stride. On a stride-20 texcoord, bytes 0–3 are the vertex color and the UVs are the half-floats at byte 4 and byte 6. A float at byte 8 is a later channel. Confirm the sampled values sit in 0–1 before trusting them. Position up-axis is whichever component actually runs from feet to head on that mesh. Do not assume Z.
+3. **Separate a shared cost from a per-draw cost.** A `ShaderRegex` on the censor, main, or outline pass runs for every character, including frames where this character is absent. So does a new declaration of `t119` (Glossify's face) or a second declaration of `t120` (OilSkin and RabbitFX already declare it). A `CommandList` that runs from one `TextureOverride` costs only that draw.
+4. **Call the tool that already does the job.** A lace or glow cutout binds `Resource\RabbitFX\FXMap` and calls `CommandList\RabbitFX\Run` immediately before that `drawindexed`. RabbitFX discards alpha below 1 on the color, outline, and censor shaders, then clears `t61`. Do not edit `RabbitFX.ini`, and do not add a second regex for the same test. Bake a hard cut as alpha 0 and 255. Skip the call on a pass that has no mask UV, such as the battle shadow pass.
+5. **Check the assignment keyword.** `ref` binds a resource. `ef` is not a keyword, so that line never binds. `ps-t0` is the shadow map. Character maps go through `Resource\ZZMI\...` and `CommandList\ZZMI\SetTextures`.
+6. **Paint only the texels you measured, then check the neighbors.** Keep a copy of the file first. Change the channel the shader uses (light-map red is the sun ramp) and leave the other channels. After a BC7 round trip, compare the painted region and the region you meant to leave alone. Blocks that straddle the edge move. An ini change needs F10. A replaced texture or vertex buffer needs a restart when F10 still shows the old image.
+
+### Confirmed cases
+
+Sigrid's original Eclipsed Lacewing failed step 3. `Sigrid4_Transparency.ini` rewrote the censor, main, and outline shaders with 20, 20, and 13 extra instructions, tested a texture on every pixel while she was off screen, and declared `t119`. The fix is step 4: `FXMap2Cut.dds` (alpha 0 or 255) and `CommandList\RabbitFX\Run` before the two lace draws. The same ini had `ps-t8 = ef` on the battle glow. `ref` makes that line bind.
+
+The first light-map read failed step 2. It used the float at byte 8, so the chest samples were the wrong pixels. With the half-float UV, the BodyB chest and upper lace (`SigridBodyBLightMap`) were red 77 and about 125. Those texels are now 255. Green and blue there were left alone. The BodyB leg lace on that same map is still 77. The BodyA torso (`SigridBodyALightMap`, about 246) and the socks (`SigridBodyALightMap2`, about 249) were already on the lit ramp and were not the file to paint.
+
+On that body buffer, ordinary skin is `128, 128, 0, 0`. `85, 234, 0, 214` shades like the neck. Z runs from about 0.92 to 1.58, so Z is up here. Vertices at Z >= 1.45 stay, and so do vertices that are not the skin piece, including the side color `76, 255, 0, 255`.
+
+Velina Phantom Moonstep is the same author and passes steps 3 and 4. `DISABLED_Velina Phantom Moonstep` has no `ShaderRegex` and no `t119`. It calls `CommandList\RabbitFX\Run` on its own draws. Leave it disabled unless asked.
 
 ## When a game update breaks a character
 
