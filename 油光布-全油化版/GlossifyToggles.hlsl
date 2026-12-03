@@ -12,16 +12,125 @@ struct VsOut {
     nointerpolation float4 menuKey : TEXCOORD4;
     nointerpolation float4 faceKey : TEXCOORD5;
     nointerpolation float4 bodyKey : TEXCOORD6;
+    nointerpolation float4 hairKey : TEXCOORD9;
     nointerpolation float4 spanA : TEXCOORD7;
     nointerpolation float4 spanB : TEXCOORD8;
+    nointerpolation float4 engName : TEXCOORD10;
+    nointerpolation float4 npcKey : TEXCOORD11;
+    nointerpolation float4 langKey : TEXCOORD12;
 };
 
 #ifdef VERTEX_SHADER
 Buffer<uint> ToggleText : register(t102);
 Buffer<uint> BaseText : register(t103);
+Buffer<uint> EngineText : register(t104);
 
 int Raw(Buffer<uint> b, int i) {
     return (int)(b[i] & 255u);
+}
+
+int HexNibble(int c) {
+    if (c >= 48 && c <= 57) return c - 48;
+    if (c >= 65 && c <= 70) return c - 55;
+    if (c >= 97 && c <= 102) return c - 87;
+    return -1;
+}
+
+void EngineFolder(out float4 packed) {
+    packed = float4(0, 0, 0, 0);
+    float mark = IniParams[86].x;
+    if (mark > 776.5 && mark < 777.5) return;
+    int limit = 262144;
+    int found = -1;
+    [loop]
+    for (int i = 0; i + 11 < limit; i++) {
+        if (Raw(EngineText, i) == 75 && Raw(EngineText, i + 1) == 97 && Raw(EngineText, i + 2) == 116
+            && Raw(EngineText, i + 3) == 70 && Raw(EngineText, i + 4) == 88 && Raw(EngineText, i + 5) == 77
+            && Raw(EngineText, i + 6) == 97 && Raw(EngineText, i + 7) == 116 && Raw(EngineText, i + 8) == 99
+            && Raw(EngineText, i + 9) == 97 && Raw(EngineText, i + 10) == 112) {
+            found = i;
+            break;
+        }
+    }
+    if (found < 0) return;
+    int back = found - 1800;
+    if (back < 0) back = 0;
+    int dir = -1;
+    [loop]
+    for (int j = found; j >= back; j--) {
+        if (Raw(EngineText, j) == 68 && Raw(EngineText, j + 1) == 105 && Raw(EngineText, j + 2) == 114
+            && Raw(EngineText, j + 3) == 101 && Raw(EngineText, j + 4) == 99 && Raw(EngineText, j + 5) == 116
+            && Raw(EngineText, j + 6) == 111 && Raw(EngineText, j + 7) == 114 && Raw(EngineText, j + 8) == 121) {
+            dir = j;
+            break;
+        }
+    }
+    if (dir < 0) return;
+    int colon = -1;
+    [loop]
+    for (int k = dir; k < dir + 24 && k < limit; k++) {
+        if (Raw(EngineText, k) == 58) { colon = k; break; }
+    }
+    if (colon < 0) return;
+    int start = -1;
+    [loop]
+    for (int q = colon + 1; q < colon + 8 && q < limit; q++) {
+        if (Raw(EngineText, q) == 34) { start = q + 1; break; }
+    }
+    if (start < 0) return;
+    int x = 0;
+    int y = 0;
+    int z = 0;
+    int w = 0;
+    int n = 0;
+    int pending = 1;
+    int p = start;
+    [loop]
+    for (int step = 0; step < 96 && p < limit && n < 12; step++) {
+        int c = Raw(EngineText, p);
+        int emit = -1;
+        if (c == 34) break;
+        if (c == 92) {
+            int e = Raw(EngineText, p + 1);
+            if (e == 117) {
+                int h0 = HexNibble(Raw(EngineText, p + 2));
+                int h1 = HexNibble(Raw(EngineText, p + 3));
+                int h2 = HexNibble(Raw(EngineText, p + 4));
+                int h3 = HexNibble(Raw(EngineText, p + 5));
+                if (h0 >= 0 && h1 >= 0 && h2 >= 0 && h3 >= 0) {
+                    int cp = (h0 << 12) | (h1 << 8) | (h2 << 4) | h3;
+                    if (cp >= 32 && cp <= 126) emit = cp;
+                }
+                p += 6;
+            } else {
+                if (e >= 32 && e <= 126) emit = e;
+                p += 2;
+            }
+        } else {
+            if (c >= 32 && c <= 126) emit = c;
+            p++;
+        }
+        if (emit < 0) continue;
+        int slot = n / 3;
+        int sh = (n - slot * 3) * 8;
+        if (slot == 0) x |= emit << sh;
+        else if (slot == 1) y |= emit << sh;
+        else if (slot == 2) z |= emit << sh;
+        else w |= emit << sh;
+        n++;
+        if (pending == 1 && n == 9) {
+            pending = 0;
+            if ((x & 255) == 68 && ((x >> 8) & 255) == 73 && ((x >> 16) & 255) == 83
+                && (y & 255) == 65 && ((y >> 8) & 255) == 66 && ((y >> 16) & 255) == 76
+                && (z & 255) == 69 && ((z >> 8) & 255) == 68 && ((z >> 16) & 255) == 95) {
+                x = 0;
+                y = 0;
+                z = 0;
+                n = 0;
+            }
+        }
+    }
+    packed = float4((float)x, (float)y, (float)z, (float)w);
 }
 
 int Up(int c) {
@@ -39,6 +148,9 @@ int Sid(Buffer<uint> b, int i) {
     if (c4 == 77) return 3;
     if (c4 == 70) return 4;
     if (c4 == 66) return 5;
+    if (c4 == 72) return 6;
+    if (c4 == 78) return 7;
+    if (c4 == 76) return 8;
     return -1;
 }
 
@@ -209,7 +321,7 @@ float SpanWidth(int count, int4 a, int4 b, int4 c, int4 d) {
         if (i >= count) break;
         int ch = SpanAt(i, a, b, c, d) - 32;
         int adv = 10;
-        if (ch >= 0 && ch < 128) adv = (int)(FontTex.Load(int3(ch, 700, 0)).r * 255.0 + 0.5);
+        if (ch >= 0 && ch < 95) adv = (int)(FontTex.Load(int3(ch, 500, 0)).r * 255.0 + 0.5);
         w += (float)adv;
     }
     return w;
@@ -237,6 +349,22 @@ void main(out VsOut output, uint vertex : SV_VertexID) {
         output.pos.xy = float2(offset.x, offset.y);
         output.uv = float2(0.0, 0.0);
     }
+    if (IniParams[85].y > 0.5) {
+        float4 none = float4(0.0, 0.0, 0.0, 0.0);
+        output.styleKey = none;
+        output.upKey = none;
+        output.downKey = none;
+        output.menuKey = none;
+        output.faceKey = none;
+        output.bodyKey = none;
+        output.hairKey = none;
+        output.npcKey = none;
+        output.langKey = none;
+        output.spanA = none;
+        output.spanB = none;
+        output.engName = none;
+        return;
+    }
     int toggleLimit = (int)IniParams[84].x;
     int baseLimit = (int)IniParams[84].y;
     if (toggleLimit < 256) toggleLimit = 256;
@@ -251,17 +379,25 @@ void main(out VsOut output, uint vertex : SV_VertexID) {
     Scan(BaseText, baseLimit, 4, f0, f1, f2, f3);
     output.faceKey = f0;
     output.bodyKey = f1;
+    output.hairKey = f2;
+    output.npcKey = f3;
+    float4 g0, g1, g2, g3;
+    Scan(ToggleText, toggleLimit, 8, g0, g1, g2, g3);
+    output.langKey = g0;
+    float4 eng;
+    EngineFolder(eng);
+    output.engName = eng;
     int4 blank = int4(0, 0, 0, 0);
     output.spanA = float4(
-        SpanWidth(2, int4(141, 142, 0, 0), blank, blank, blank),
-        SpanWidth(2, int4(143, 144, 0, 0), blank, blank, blank),
-        SpanWidth(1, int4(150, 0, 0, 0), blank, blank, blank),
-        SpanWidth(1, int4(151, 0, 0, 0), blank, blank, blank));
+        SpanWidth(4, int4(83, 97, 118, 101), blank, blank, blank),
+        SpanWidth(5, int4(82, 101, 115, 101), int4(116, 0, 0, 0), blank, blank),
+        SpanWidth(2, int4(79, 110, 0, 0), blank, blank, blank),
+        SpanWidth(3, int4(79, 102, 102, 0), blank, blank, blank));
     output.spanB = float4(
-        SpanWidth(3, int4(147, 141, 142, 0), blank, blank, blank),
-        SpanWidth(2, int4(153, 154, 0, 0), blank, blank, blank),
-        SpanWidth(2, int4(152, 133, 0, 0), blank, blank, blank),
-        SpanWidth(2, int4(148, 149, 0, 0), blank, blank, blank));
+        SpanWidth(5, int4(83, 97, 118, 101), int4(100, 0, 0, 0), blank, blank),
+        SpanWidth(3, int4(79, 105, 108, 0), blank, blank, blank),
+        SpanWidth(5, int4(83, 116, 111, 99), int4(107, 0, 0, 0), blank, blank),
+        SpanWidth(7, int4(68, 101, 102, 97), int4(117, 108, 116, 0), blank, blank));
 }
 #endif
 
@@ -277,14 +413,13 @@ float4 SamplePx(Texture2D<float4> tex, float2 p) {
 }
 
 int Advance(int ch) {
-    int idx = ch - 32;
-    if (idx < 0 || idx >= 128) return 10;
-    return (int)(FontTex.Load(int3(idx, 700, 0)).r * 255.0 + 0.5);
+    if (ch < 32 || ch > 126) return 10;
+    return (int)(FontTex.Load(int3(ch - 32, 500, 0)).r * 255.0 + 0.5);
 }
 
 float GlyphAlpha(int ch, float lx, float ly) {
     int idx = ch - 32;
-    if (idx < 0 || idx >= 128 || lx < 0.0 || ly < 0.0 || lx >= 32.0 || ly >= 39.0) return 0.0;
+    if (idx < 0 || idx >= 95 || lx < 0.0 || ly < 0.0 || lx >= 32.0 || ly >= 39.0) return 0.0;
     float2 local = clamp(float2(lx, ly) * 2.0, 0.0, float2(61.0, 74.0));
     float2 origin = float2(float((idx % 16) * 64), float((idx / 16) * 78));
     return FontTex.Load(int3(int2(origin + local), 0)).a;
@@ -345,6 +480,14 @@ void DrawCh(float2 pix, float y, int ch, float3 color, inout float4 result, inou
     x += (float)Advance(ch);
 }
 
+void KeyButton(float2 pix, float y, float hot, inout float4 result) {
+    if (pix.x < 210.0 || pix.x >= 560.0 || pix.y < y || pix.y >= y + 44.0) return;
+    float3 fill = float3(0.13, 0.16, 0.21);
+    if (hot > 0.5) fill = float3(0.22, 0.32, 0.44);
+    result.rgb = fill;
+    if (pix.x < 213.0) result.rgb = float3(0.55, 0.68, 0.82);
+}
+
 void DrawLab(float2 pix, float2 origin, float4 packed, float3 color, inout float4 result) {
     if (pix.y < origin.y || pix.y >= origin.y + 39.0) return;
     if (pix.x < origin.x || pix.x >= origin.x + 220.0) return;
@@ -369,30 +512,31 @@ void DrawLab(float2 pix, float2 origin, float4 packed, float3 color, inout float
 }
 
 void main(VsOut input, out float4 result : SV_Target0) {
-    float2 pix = input.uv * float2(500.0, 540.0);
+    float2 pix = input.uv * float2(640.0, 680.0);
     float3 paper = float3(0.06, 0.07, 0.09);
     float3 ink = float3(0.98, 0.98, 0.99);
     float3 key = float3(0.82, 0.90, 0.98);
     float3 on = float3(0.42, 0.95, 0.60);
     float3 off = float3(0.70, 0.73, 0.78);
     result = float4(paper, 0.94);
-    if (pix.y < 56.0) result.rgb = float3(0.12, 0.14, 0.18);
+    if (pix.y < 84.0) result.rgb = float3(0.12, 0.14, 0.18);
     if (input.uv.x < 0.004 || input.uv.x > 0.996 || input.uv.y < 0.003 || input.uv.y > 0.997)
         result.rgb = float3(0.55, 0.68, 0.82);
+    if (IniParams[85].y > 0.5) return;
 
     float4 state = IniParams[81];
     float4 meter = IniParams[82];
     float hot = (meter.z > 0.5 && meter.z < 1.5) ? 1.0 : 0.0;
     float saveHot = (meter.z > 1.5 && meter.z < 2.5) ? 1.0 : 0.0;
     float clearHot = meter.z > 2.5 ? 1.0 : 0.0;
-    if (pix.x >= 448.0 && pix.x < 488.0 && pix.y >= 8.0 && pix.y < 48.0)
+    if (pix.x >= 576.0 && pix.x < 624.0 && pix.y >= 16.0 && pix.y < 64.0)
         result.rgb = lerp(float3(0.42, 0.16, 0.16), float3(0.78, 0.24, 0.22), hot);
-    float d1 = abs((pix.x - 456.0) - (pix.y - 16.0));
-    float d2 = abs((pix.x - 456.0) + (pix.y - 40.0));
-    if ((d1 < 2.4 || d2 < 2.4) && pix.x > 454.0 && pix.x < 482.0 && pix.y > 14.0 && pix.y < 42.0)
+    float d1 = abs((pix.x - 588.0) - (pix.y - 24.0));
+    float d2 = abs((pix.x - 588.0) + (pix.y - 56.0));
+    if ((d1 < 2.4 || d2 < 2.4) && pix.x > 582.0 && pix.x < 618.0 && pix.y > 22.0 && pix.y < 58.0)
         result.rgb = float3(0.98, 0.98, 0.99);
 
-    float2 logoAt = float2(6.0, 4.0);
+    float2 logoAt = float2(14.0, 14.0);
     float2 logoRel = pix - logoAt;
     if (logoRel.x >= 0.0 && logoRel.x < 48.0 && logoRel.y >= 0.0 && logoRel.y < 48.0) {
         float4 mark = SamplePx(LogoTex, clamp(logoRel / 48.0 * 256.0, 0.0, 254.0));
@@ -400,13 +544,15 @@ void main(VsOut input, out float4 result : SV_Target0) {
     }
 
     int4 z = int4(0, 0, 0, 0);
-    float nameX = 62.0;
-    nameX += (float)Advance(127);
-    nameX += (float)Advance(128);
-    nameX += (float)Advance(129);
-    nameX += (float)Advance(45);
-    DrawStr(pix, float2(62, 10), 4, int4(127, 128, 129, 45), z, z, z, ink, result);
-    DrawStr(pix, float2(nameX, 10), 4, int4(155, 127, 156, 157), z, z, z, ink, result);
+    DrawStr(pix, float2(80, 18), 10, int4(79, 105, 108, 83), int4(107, 105, 110, 66), int4(111, 111, 0, 0), z, ink, result);
+    if (IniParams[86].x < 776.5 || IniParams[86].x > 777.5)
+        DrawLab(pix, float2(80, 46), input.engName, off, result);
+    float langHot = (IniParams[84].w > 8.5 && IniParams[84].w < 9.5) ? 1.0 : 0.0;
+    if (pix.x >= 508.0 && pix.x < 568.0 && pix.y >= 18.0 && pix.y < 66.0) {
+        result.rgb = langHot > 0.5 ? float3(0.22, 0.32, 0.44) : float3(0.13, 0.16, 0.21);
+        if (pix.x < 511.0) result.rgb = float3(0.55, 0.68, 0.82);
+    }
+    DrawStr(pix, float2(520, 22), 2, int4(69, 78, 0, 0), z, z, z, ink, result);
 
     float patched = 0.0;
     float saved = 0.0;
@@ -418,68 +564,100 @@ void main(VsOut input, out float4 result : SV_Target0) {
     } else if (meter.w > 0.5) {
         patched = 1.0;
     }
-    float yFace = 68.0;
-    float yBody = 114.0;
-    float yStyle = 160.0;
-    float yLevel = yStyle + 46.0;
-    float yDown = yStyle + 92.0;
-    float yPanel = yStyle + 138.0;
-    float ySave = 486.0;
-    float yLook = 400.0;
+    float yFace = 108.0;
+    float yBody = 164.0;
+    float yHair = 220.0;
+    float yNpc = 276.0;
+    float yStyle = 332.0;
+    float yLevel = 388.0;
+    float yDown = 444.0;
+    float yPanel = 500.0;
+    float ySave = 624.0;
+    float yLook = 556.0;
 
-    DrawStr(pix, float2(16, yFace), 1, int4(130, 0, 0, 0), z, z, z, ink, result);
-    DrawLab(pix, float2(196, yFace), input.faceKey, key, result);
-    DrawStr(pix, float2(16, yBody), 2, int4(131, 132, 0, 0), z, z, z, ink, result);
-    DrawLab(pix, float2(196, yBody), input.bodyKey, key, result);
-    DrawStr(pix, float2(16, yStyle), 2, int4(135, 136, 0, 0), z, z, z, ink, result);
-    DrawLab(pix, float2(196, yStyle), input.styleKey, key, result);
-    DrawStr(pix, float2(16, yLevel), 2, int4(137, 138, 0, 0), z, z, z, ink, result);
-    DrawLab(pix, float2(196, yLevel), input.upKey, key, result);
-    DrawLab(pix, float2(196, yDown), input.downKey, key, result);
-    DrawStr(pix, float2(16, yPanel), 2, int4(139, 140, 0, 0), z, z, z, ink, result);
-    DrawLab(pix, float2(196, yPanel), input.menuKey, key, result);
+    float hotId = IniParams[84].w;
+    float faceHot = (hotId > 0.5 && hotId < 1.5) ? 1.0 : 0.0;
+    float bodyHot = (hotId > 1.5 && hotId < 2.5) ? 1.0 : 0.0;
+    float hairHot = (hotId > 2.5 && hotId < 3.5) ? 1.0 : 0.0;
+    float styleHot = (hotId > 3.5 && hotId < 4.5) ? 1.0 : 0.0;
+    float upHot = (hotId > 4.5 && hotId < 5.5) ? 1.0 : 0.0;
+    float downHot = (hotId > 5.5 && hotId < 6.5) ? 1.0 : 0.0;
+    float menuHot = (hotId > 6.5 && hotId < 7.5) ? 1.0 : 0.0;
+    float npcHot = (hotId > 7.5 && hotId < 8.5) ? 1.0 : 0.0;
+    KeyButton(pix, yFace - 4.0, faceHot, result);
+    KeyButton(pix, yBody - 4.0, bodyHot, result);
+    KeyButton(pix, yHair - 4.0, hairHot, result);
+    KeyButton(pix, yNpc - 4.0, npcHot, result);
+    KeyButton(pix, yStyle - 4.0, styleHot, result);
+    KeyButton(pix, yLevel - 4.0, upHot, result);
+    KeyButton(pix, yDown - 4.0, downHot, result);
+    KeyButton(pix, yPanel - 4.0, menuHot, result);
+    DrawStr(pix, float2(24, yFace), 4, int4(70, 97, 99, 101), z, z, z, ink, result);
+    DrawLab(pix, float2(230, yFace), input.faceKey, key, result);
+    DrawStr(pix, float2(24, yBody), 4, int4(66, 111, 100, 121), z, z, z, ink, result);
+    DrawLab(pix, float2(230, yBody), input.bodyKey, key, result);
+    DrawStr(pix, float2(24, yHair), 4, int4(72, 97, 105, 114), z, z, z, ink, result);
+    DrawLab(pix, float2(230, yHair), input.hairKey, key, result);
+    DrawStr(pix, float2(24, yNpc), 3, int4(78, 80, 67, 0), z, z, z, ink, result);
+    DrawLab(pix, float2(230, yNpc), input.npcKey, key, result);
+    DrawStr(pix, float2(24, yStyle), 5, int4(83, 116, 121, 108), int4(101, 0, 0, 0), z, z, ink, result);
+    DrawLab(pix, float2(230, yStyle), input.styleKey, key, result);
+    DrawStr(pix, float2(24, yLevel), 8, int4(83, 116, 114, 101), int4(110, 103, 116, 104), z, z, ink, result);
+    DrawLab(pix, float2(230, yLevel), input.upKey, key, result);
+    DrawLab(pix, float2(230, yDown), input.downKey, key, result);
+    DrawStr(pix, float2(24, yPanel), 4, int4(77, 101, 110, 117), z, z, z, ink, result);
+    DrawLab(pix, float2(230, yPanel), input.menuKey, key, result);
     float3 savePaper = saveHot > 0.5 ? float3(0.20, 0.34, 0.24) : float3(0.14, 0.22, 0.18);
     float3 clearPaper = clearHot > 0.5 ? float3(0.42, 0.16, 0.16) : float3(0.24, 0.12, 0.12);
-    if (pix.x >= 12.0 && pix.x < 230.0 && pix.y >= 482.0 && pix.y < 526.0)
+    if (pix.x >= 20.0 && pix.x < 300.0 && pix.y >= 612.0 && pix.y < 664.0)
         result.rgb = savePaper;
-    if (pix.x >= 250.0 && pix.x < 488.0 && pix.y >= 482.0 && pix.y < 526.0)
+    if (pix.x >= 320.0 && pix.x < 620.0 && pix.y >= 612.0 && pix.y < 664.0)
         result.rgb = clearPaper;
-    int4 saveWordBtn = int4(141, 142, 0, 0);
-    int4 resetWord = int4(143, 144, 0, 0);
+    int4 saveWordBtn = int4(83, 97, 118, 101);
+    int4 resetWord = int4(82, 101, 115, 101);
+    int4 resetRest = int4(116, 0, 0, 0);
     float saveW = input.spanA.x;
     float resetW = input.spanA.y;
-    DrawStr(pix, float2(12.0 + (218.0 - saveW) * 0.5, ySave), 2, saveWordBtn, z, z, z, ink, result);
-    DrawStr(pix, float2(250.0 + (238.0 - resetW) * 0.5, ySave), 2, resetWord, z, z, z, ink, result);
+    DrawStr(pix, float2(20.0 + (280.0 - saveW) * 0.5, ySave), 4, saveWordBtn, z, z, z, ink, result);
+    DrawStr(pix, float2(320.0 + (300.0 - resetW) * 0.5, ySave), 5, resetWord, resetRest, z, z, ink, result);
     if (patched < 0.5) {
-        if (saved > 0.5 && pix.x >= 12.0 && pix.x < 488.0 && pix.y >= 396.0 && pix.y < 442.0)
+        if (saved > 0.5 && pix.x >= 20.0 && pix.x < 620.0 && pix.y >= 548.0 && pix.y < 600.0)
             result.rgb = float3(0.10, 0.24, 0.16);
-        DrawStr(pix, float2(16, yLook), 2, int4(145, 146, 0, 0), z, z, z, ink, result);
+        DrawStr(pix, float2(24, yLook), 6, int4(80, 114, 101, 115), int4(101, 116, 0, 0), z, z, ink, result);
     }
 
-    float right = 484.0;
+    float right = 600.0;
     float face = state.x > 0.5 ? 1.0 : 0.0;
     float body = state.y > 0.5 ? 1.0 : 0.0;
-    int4 onWord = int4(150, 0, 0, 0);
-    int4 offWord = int4(151, 0, 0, 0);
+    int4 onWord = int4(79, 110, 0, 0);
+    int4 offWord = int4(79, 102, 102, 0);
     float onX = right - input.spanA.z;
     float offX = right - input.spanA.w;
-    if (face > 0.5) DrawStr(pix, float2(onX, yFace), 1, onWord, z, z, z, on, result);
-    else DrawStr(pix, float2(offX, yFace), 1, offWord, z, z, z, off, result);
-    if (body > 0.5) DrawStr(pix, float2(onX, yBody), 1, onWord, z, z, z, on, result);
-    else DrawStr(pix, float2(offX, yBody), 1, offWord, z, z, z, off, result);
-    int4 savedWord = int4(147, 141, 142, 0);
-    int4 defaultWord = int4(148, 149, 0, 0);
+    if (face > 0.5) DrawStr(pix, float2(onX, yFace), 2, onWord, z, z, z, on, result);
+    else DrawStr(pix, float2(offX, yFace), 3, offWord, z, z, z, off, result);
+    if (body > 0.5) DrawStr(pix, float2(onX, yBody), 2, onWord, z, z, z, on, result);
+    else DrawStr(pix, float2(offX, yBody), 3, offWord, z, z, z, off, result);
+    float hair = IniParams[85].x > 0.5 ? 1.0 : 0.0;
+    if (hair > 0.5) DrawStr(pix, float2(onX, yHair), 2, onWord, z, z, z, on, result);
+    else DrawStr(pix, float2(offX, yHair), 3, offWord, z, z, z, off, result);
+    float npc = IniParams[87].x > 0.5 ? 1.0 : 0.0;
+    if (npc > 0.5) DrawStr(pix, float2(onX, yNpc), 2, onWord, z, z, z, on, result);
+    else DrawStr(pix, float2(offX, yNpc), 3, offWord, z, z, z, off, result);
+    int4 savedWord = int4(83, 97, 118, 101);
+    int4 savedRest = int4(100, 0, 0, 0);
+    int4 defaultWord = int4(68, 101, 102, 97);
+    int4 defaultRest = int4(117, 108, 116, 0);
     if (patched < 0.5) {
         if (saved > 0.5) {
             float savedX = right - input.spanB.x;
-            DrawStr(pix, float2(savedX, yLook), 3, savedWord, z, z, z, on, result);
+            DrawStr(pix, float2(savedX, yLook), 5, savedWord, savedRest, z, z, on, result);
         } else {
             float defaultX = right - input.spanB.w;
-            DrawStr(pix, float2(defaultX, yLook), 2, defaultWord, z, z, z, off, result);
+            DrawStr(pix, float2(defaultX, yLook), 7, defaultWord, defaultRest, z, z, off, result);
         }
     }
 
-    if (pix.y >= yStyle && pix.y < yStyle + 39.0) {
+    if (pix.y >= yStyle && pix.y < yStyle + 44.0) {
         int style = (int)(meter.x + 0.5);
         if (style < 0) style = 0;
         if (style > 9) style = 9;
@@ -488,7 +666,7 @@ void main(VsOut input, out float4 result : SV_Target0) {
         Cover(result, CharCov(pix, float2(right - (float)Advance(styleCh), yStyle), styleCh), styleColor);
     }
 
-    if (pix.y >= yLevel && pix.y < yLevel + 39.0) {
+    if (pix.y >= yLevel && pix.y < yLevel + 44.0) {
         int level = (int)(saturate(meter.y) * 10.0 + 0.5);
         if (level < 0) level = 0;
         if (level > 10) level = 10;
