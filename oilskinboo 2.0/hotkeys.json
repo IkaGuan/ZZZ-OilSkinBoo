@@ -25,6 +25,22 @@
       "originalValue": "ctrl alt no_shift VK_F9"
     },
     {
+      "key": "CTRL+ALT+F6",
+      "description": "Hair",
+      "iniFile": "GlossifyBase.ini",
+      "section": "KeyHair",
+      "keyName": "key",
+      "originalValue": "ctrl alt no_shift VK_F6"
+    },
+    {
+      "key": "CTRL+ALT+F5",
+      "description": "NPC",
+      "iniFile": "GlossifyBase.ini",
+      "section": "KeyNpc",
+      "keyName": "key",
+      "originalValue": "ctrl alt no_shift VK_F5"
+    },
+    {
       "key": "MULTIPLY",
       "description": "Style",
       "iniFile": "GlossifyToggles.ini",
@@ -81,6 +97,22 @@
       "section": "KeyBody",
       "keyName": "key",
       "originalValue": "ctrl alt no_shift VK_F9"
+    },
+    {
+      "key": "CTRL+ALT+F6",
+      "description": "Hair",
+      "iniFile": "GlossifyBase.ini",
+      "section": "KeyHair",
+      "keyName": "key",
+      "originalValue": "ctrl alt no_shift VK_F6"
+    },
+    {
+      "key": "CTRL+ALT+F5",
+      "description": "NPC",
+      "iniFile": "GlossifyBase.ini",
+      "section": "KeyNpc",
+      "keyName": "key",
+      "originalValue": "ctrl alt no_shift VK_F5"
     },
     {
       "key": "MULTIPLY",

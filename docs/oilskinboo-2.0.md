@@ -33,7 +33,7 @@ Enable one 2.0 folder. The 1.2 folders and a second 2.0 folder fight over the sa
 - Style is still Numpad `*`, values 0 through 7. 0 is off. 7 is the wet-drop style.
 - Strength is still the same 0.1 ladder inside OilSkin, shown on the panel as 0 through 10. Numpad `+` and Numpad `−` still wrap at the ends.
 - OilSkin’s own numpad keys stay off. Every frame sets `$\KatFXMatcap\oilKeysEnabled` to 0. After this folder is removed, set that saved line in `ZZMI\d3dx_user.ini` to 1.
-- Save still stores style and strength for the agent on screen. Agents with no preset still share one style and one strength. Reset still drops that agent’s preset. Reset still does nothing while body oil is off.
+- Save still stores style and strength for the agent on screen. It also stores that agent's face and body. Agents with no preset still share one style, one strength, one face switch, and one body switch. Reset still drops that agent's preset. Reset still does nothing while body oil is off.
 - Face sheen is still `FaceOil.hlsl`. The face is still not an OilSkin body pass. `FaceFallback.hlsl` is unchanged.
 - A patched face still needs that face’s `f` or `p` flag together with the published face switch. The published switch alone is still not a mod face.
 - The height mask is still off. `x123` stays 0.
@@ -51,13 +51,17 @@ The panel cannot be dragged off the screen. The corner stops at x 0.660 and y 0.
 
 While the panel is being dragged, the shader draws the card, the header bar, and the border, and it skips the text and the ini scans. The text comes back on release.
 
-If OilSkin 2 is missing, the header prints the engine folder name from `ZZ-MasterMods.json`. The scan looks for the `KatFXMatcap` entry and prints the ASCII tail of its `Directory`, with a leading `DISABLED_` removed. The line is drawn only when `$\KatFXMatcap\zzzMark` is outside 776.5–777.5. A loaded OilSkin 2 sets that mark to 777, so the line stays hidden. The scan returns immediately when the mark is in range.
+If OilSkin 2 is missing, the header prints `Missing` and the engine folder name from `ZZ-MasterMods.json`. The scan looks for the `KatFXMatcap` entry and prints the ASCII tail of its `Directory`, with a leading `DISABLED_` removed. The line is drawn only when `$\KatFXMatcap\zzzMark` is outside 776.5–777.5. A loaded OilSkin 2 sets that mark to 777, so the line stays hidden. The scan returns immediately when the mark is in range.
 
 ## Face
 
 In 1.2, each face waits about 60 frames before the sheen is drawn, so a model that is still loading is not copied. That count only advanced while Face was on. Turning Face off cleared it after two missed presents, so turning Face back on waited about a second again.
 
 In 2.0 the same wait still covers a face that just appeared. Stock face sections call `MarkFace` on that draw while Face is off, so the count keeps moving. Once the face has been on screen for about a second, turning Face on draws the sheen on that frame. The count still resets after the face has been absent for two presents. Do not remove the warmup, and do not hook the face through `CommandListOilSkin`.
+
+Face and body are stored in the agent preset, the same way hair is. Until you save, every unsaved agent shares one face switch and one body switch (`$default_face` starts on, `$default_body` starts off). The first Save copies those into that agent's slot. After that, the Face and Body buttons, and Ctrl+Alt+F8 / F9, change only that agent. Reset drops the preset, so the agent follows the shared switches again. NPC gloss is not stored in the agent preset. The Setting button opens a page with its own Save and Reset.
+
+The first time this version runs, the current face and body switches are copied into the shared defaults and into every slot. Agents you already saved keep that copied value. Later changes can differ per agent.
 
 ## Language
 
@@ -88,7 +92,7 @@ Hair does not wait for body gloss, except Ellen. Her hair buffer `d44a8015` also
 For a normal hair buffer:
 
 - Hair off on a stock mesh: matte.
-- Hair on on a stock mesh: one oil pass.
+- Hair on on a stock mesh: skip the original draw, oil it with `drawindexed = auto`, then draw the leg IB with oil last so the lower body stays glossy.
 - Hair off on a replaced mesh: the whole component stays matte.
 - Hair on on a replaced mesh: oil is held across that mod’s draws. A section at `match_priority` 9998 then clears the hold and drops `ps-t125` before the next character.
 
@@ -96,13 +100,13 @@ The five shared meshes still use the stock leg index list, and only while that a
 
 | Agent | Index buffer | Hair off, stock mesh |
 | --- | --- | --- |
-| Rina | `cdb2cc7d` | Oil 10041, then draw 30177 matte. Color-pass blend is `fef908be`. |
-| Lighter | `542b8aa9` | Oil 18405, then draw 29421 matte. |
-| Soldier 0 | `217ec790` | Oil 16008, then draw 33762 matte. The small piece at 33762 is left alone. |
-| Vivian | `c4eb6168` | Oil 14250, then draw 36537 matte. |
+| Rina | `cdb2cc7d` | Draw 30177 matte first, then oil 10041. Color-pass blend is `fef908be`. |
+| Lighter | `542b8aa9` | Draw 29421 matte first, then oil 18405. |
+| Soldier 0 | `217ec790` | Draw 33762 matte first, then oil 16008. The small piece at 33762 is left alone. |
+| Vivian | `c4eb6168` | Draw 36537 matte first, then oil 14250. |
 | Caesar | `7a8fa826` | Draw 31059 matte first, then oil `CaesarLegIB` 13173. Her range 31059 also covers the lower body. Color-pass blend is `c2417533`. |
 
-In 1.2 those five splits ran whenever body was on, and a replaced mesh of those five was oiled with the body. In 2.0 the split runs only when hair is off. Hair on oils the stock component in one pass. Hair on with a mod oils the mod’s own draws and then the 9998 section clears it.
+In 1.2 those five splits ran whenever body was on, and a replaced mesh of those five was oiled with the body. In 2.0 the matte range is drawn only when hair is off. Hair on still ends on the oiled leg IB, because that range covers the lower body. Hair on with a mod oils the mod’s own draws and then the 9998 section clears it.
 
 These hair buffers were unlisted in 1.2, so they stayed matte on Standard. They now follow the hair switch:
 
@@ -126,10 +130,13 @@ These stay matte even with hair on. 2.0 claims them so the world pass cannot oil
 
 2.0 puts the world pass in the standard folder and gives it its own switch.
 
-- `global persist $npc_gloss`. Ctrl+Alt+F5 and the NPC row flip it.
+- `global persist $npc_gloss`. Ctrl+Alt+F5 and the NPC key button flip it. The Setting button beside the NPC label opens the NPC page.
 - `oilskinboo 2.0` and `油光布2.0` default it to 0. `油光布-全油化版` defaults it to 1.
-- The world pass oils a color draw only when NPC gloss is on, `$pass` is 0, and the draw has the color-pass outputs. It uses the current body style and strength. It does not save a preset for that NPC.
-- Body can stay on while NPC gloss is off.
+- The Setting button opens that page. The left arrow returns. The page has Style, Strength, Save, and Reset.
+- Save stores the NPC style and strength. Until you save, street characters follow the shared style, and the row says Default. Reset clears `$npc_saved`.
+- Street body and hair use the same character shader, so the NPC switch oils both. The Face row on the NPC page turns on a second pass for the face shader. Listed agent faces keep their own sheen. The first time a street face appears, it waits about a second.
+- The world pass still requires `$pass` 0 and the color-pass outputs. Body gloss on an agent is not required. `WorldBeforeDraw` puts the NPC knobs on for that draw and puts the agent knobs back after.
+- Body can stay on while NPC gloss is off, and NPC gloss can stay on while Body is off.
 
 Listed meshes claim themselves with `$pass = 1` and `post $pass = 0`. Two later sections keep a mod from sticking that flag:
 
@@ -179,14 +186,14 @@ These are unchanged, and they are still listed in `hotkeys.json`, so FlairX can 
 | Weaker | Numpad `−` |
 | Click | Left mouse button |
 
-New keys, written in `GlossifyBase.ini` and not copied into `hotkeys.json`:
+Also in `hotkeys.json`, so FlairX can rebind them the same way as Face and Body:
 
 | Action | Default |
 | --- | --- |
 | Hair | Ctrl+Alt+F6 |
 | NPC gloss | Ctrl+Alt+F5 |
 
-Those two work from the ini. FlairX’s key page does not list them, so that page cannot rebind them yet. The language chip has no key.
+The language chip has no key.
 
 ## Files
 
@@ -207,7 +214,7 @@ Changed:
 
 Unchanged from `OilSkinBoo` 1.2: `GlossifySkinToggles.ini`, `FaceFallback.hlsl`, `GlossifyFaceEngine\FaceOil.hlsl`, `Font.dds`, `Logo.dds`, `hotkeys.json`, and the five `*LegIB.ib` files.
 
-New command lists: `HairKey`, `HairOil`, `SealBeforeDraw`, `WorldBeforeDraw`, `UseHair`.
+New command lists: `HairKey`, `FaceKey`, `BodyKey`, `HairOil`, `SealBeforeDraw`, `WorldBeforeDraw`, `UseHair`, `UseFaceBody`.
 
 ## Moving a save from 1.2
 
@@ -215,5 +222,6 @@ Persisted variables live in `ZZMI\d3dx_user.ini` under the Glossify namespaces. 
 
 - Style and strength presets remain.
 - Hair for an already saved agent starts off.
+- Face and body for an already saved agent start as whatever the global switches were on the first load after this change. After that they are per agent.
 - `$lang` and `$npc_gloss`, once written, stay at the saved value the next time a 2.0 folder loads. The folder default applies the first time that variable is created.
-- Ctrl+Alt+F10 clears the persisted Glossify values, including `$default_hair`.
+- Ctrl+Alt+F10 clears the persisted Glossify values, including `$default_hair`. It sets `$default_face` back to on and `$default_body` back to off.

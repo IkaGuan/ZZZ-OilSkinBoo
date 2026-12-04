@@ -39,6 +39,12 @@
       "iniFiles": [
         "zzLegMask.ini"
       ]
+    },
+    {
+      "namespace": "zzNpcFace",
+      "iniFiles": [
+        "GlossifyNpcDraw.ini"
+      ]
     }
   ]
 }
