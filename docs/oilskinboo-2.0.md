@@ -59,7 +59,7 @@ In 1.2, each face waits about 60 frames before the sheen is drawn, so a model th
 
 In 2.0 the same wait still covers a face that just appeared. Stock face sections call `MarkFace` on that draw while Face is off, so the count keeps moving. Once the face has been on screen for about a second, turning Face on draws the sheen on that frame. The count still resets after the face has been absent for two presents. Do not remove the warmup, and do not hook the face through `CommandListOilSkin`.
 
-Face and body are stored in the agent preset, the same way hair is. Until you save, every unsaved agent shares one face switch and one body switch (`$default_face` starts on, `$default_body` starts off). The first Save copies those into that agent's slot. After that, the Face and Body buttons, and Ctrl+Alt+F8 / F9, change only that agent. Reset drops the preset, so the agent follows the shared switches again. NPC gloss is not stored in the agent preset. The Setting button opens a page with its own Save and Reset.
+Face and body are stored in the agent preset, the same way hair is. Until you save, every unsaved agent shares one face switch and one body switch (`$default_face` starts on, `$default_body` starts off). The first Save copies those into that agent's slot. After that, the Face and Body buttons, and Ctrl+Alt+F8 / F9, change only that agent. Reset drops the preset, so the agent follows the shared switches again. NPC gloss is not stored in the agent preset. The Setting button opens a page for street style, strength, and face.
 
 The first time this version runs, the current face and body switches are copied into the shared defaults and into every slot. Agents you already saved keep that copied value. Later changes can differ per agent.
 
@@ -132,8 +132,7 @@ These stay matte even with hair on. 2.0 claims them so the world pass cannot oil
 
 - `global persist $npc_gloss`. Ctrl+Alt+F5 and the NPC key button flip it. The Setting button beside the NPC label opens the NPC page.
 - `oilskinboo 2.0` and `油光布2.0` default it to 0. `油光布-全油化版` defaults it to 1.
-- The Setting button opens that page. The left arrow returns. The page has Style, Strength, Save, and Reset.
-- Save stores the NPC style and strength. Until you save, street characters follow the shared style, and the row says Default. Reset clears `$npc_saved`.
+- The Setting button opens that page. The left arrow returns. The page has Face, Style, Strength, the weaker step, and Menu. Style and strength are written directly. There is no Save, Reset, or preset row.
 - Street body and hair use the same character shader, so the NPC switch oils both. The Face row on the NPC page turns on a second pass for the face shader. Listed agent faces keep their own sheen. The first time a street face appears, it waits about a second.
 - The world pass still requires `$pass` 0 and the color-pass outputs. Body gloss on an agent is not required. `WorldBeforeDraw` puts the NPC knobs on for that draw and puts the agent knobs back after.
 - Body can stay on while NPC gloss is off, and NPC gloss can stay on while Body is off.

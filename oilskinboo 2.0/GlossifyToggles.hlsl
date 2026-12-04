@@ -599,9 +599,6 @@ void main(VsOut input, out float4 result : SV_Target0) {
         yLevel = yHair;
         yDown = yNpc;
         yPanel = 332.0;
-        yLook = 388.0;
-        ySave = 456.0;
-        saveTop = 444.0;
     }
 
     float hotId = IniParams[84].w;
@@ -651,23 +648,25 @@ void main(VsOut input, out float4 result : SV_Target0) {
     DrawLab(pix, float2(230, yDown), input.downKey, key, result);
     DrawStr(pix, float2(24, yPanel), 4, int4(77, 101, 110, 117), z, z, z, ink, result);
     DrawLab(pix, float2(230, yPanel), input.menuKey, key, result);
-    float3 savePaper = saveHot > 0.5 ? float3(0.20, 0.34, 0.24) : float3(0.14, 0.22, 0.18);
-    float3 clearPaper = clearHot > 0.5 ? float3(0.42, 0.16, 0.16) : float3(0.24, 0.12, 0.12);
-    if (pix.x >= 20.0 && pix.x < 300.0 && pix.y >= saveTop && pix.y < saveTop + 52.0)
-        result.rgb = savePaper;
-    if (pix.x >= 320.0 && pix.x < 620.0 && pix.y >= saveTop && pix.y < saveTop + 52.0)
-        result.rgb = clearPaper;
-    int4 saveWordBtn = int4(83, 97, 118, 101);
-    int4 resetWord = int4(82, 101, 115, 101);
-    int4 resetRest = int4(116, 0, 0, 0);
-    float saveW = input.spanA.x;
-    float resetW = input.spanA.y;
-    DrawStr(pix, float2(20.0 + (280.0 - saveW) * 0.5, ySave), 4, saveWordBtn, z, z, z, ink, result);
-    DrawStr(pix, float2(320.0 + (300.0 - resetW) * 0.5, ySave), 5, resetWord, resetRest, z, z, ink, result);
-    if (patched < 0.5) {
-        if (saved > 0.5 && pix.x >= 20.0 && pix.x < 620.0 && pix.y >= yLook - 8.0 && pix.y < yLook + 44.0)
-            result.rgb = float3(0.10, 0.24, 0.16);
-        DrawStr(pix, float2(24, yLook), 6, int4(80, 114, 101, 115), int4(101, 116, 0, 0), z, z, ink, result);
+    if (npcPage < 0.5) {
+        float3 savePaper = saveHot > 0.5 ? float3(0.20, 0.34, 0.24) : float3(0.14, 0.22, 0.18);
+        float3 clearPaper = clearHot > 0.5 ? float3(0.42, 0.16, 0.16) : float3(0.24, 0.12, 0.12);
+        if (pix.x >= 20.0 && pix.x < 300.0 && pix.y >= saveTop && pix.y < saveTop + 52.0)
+            result.rgb = savePaper;
+        if (pix.x >= 320.0 && pix.x < 620.0 && pix.y >= saveTop && pix.y < saveTop + 52.0)
+            result.rgb = clearPaper;
+        int4 saveWordBtn = int4(83, 97, 118, 101);
+        int4 resetWord = int4(82, 101, 115, 101);
+        int4 resetRest = int4(116, 0, 0, 0);
+        float saveW = input.spanA.x;
+        float resetW = input.spanA.y;
+        DrawStr(pix, float2(20.0 + (280.0 - saveW) * 0.5, ySave), 4, saveWordBtn, z, z, z, ink, result);
+        DrawStr(pix, float2(320.0 + (300.0 - resetW) * 0.5, ySave), 5, resetWord, resetRest, z, z, ink, result);
+        if (patched < 0.5) {
+            if (saved > 0.5 && pix.x >= 20.0 && pix.x < 620.0 && pix.y >= yLook - 8.0 && pix.y < yLook + 44.0)
+                result.rgb = float3(0.10, 0.24, 0.16);
+            DrawStr(pix, float2(24, yLook), 6, int4(80, 114, 101, 115), int4(101, 116, 0, 0), z, z, ink, result);
+        }
     }
 
     float right = 600.0;
@@ -696,7 +695,7 @@ void main(VsOut input, out float4 result : SV_Target0) {
     int4 savedRest = int4(100, 0, 0, 0);
     int4 defaultWord = int4(68, 101, 102, 97);
     int4 defaultRest = int4(117, 108, 116, 0);
-    if (patched < 0.5) {
+    if (npcPage < 0.5 && patched < 0.5) {
         if (saved > 0.5) {
             float savedX = right - input.spanB.x;
             DrawStr(pix, float2(savedX, yLook), 5, savedWord, savedRest, z, z, on, result);
